@@ -6,6 +6,6 @@ ViTables is developed using [Python](http://www.python.org) and
 [PyQt](http://www.riverbankcomputing.co.uk/software/pyqt/intro) (the Python bindings to the Qt libraries), so it can run on any platform that supports these components.
 
 # Further information
-The ViTables website can be found at [vitables.org](http://www.vitables.org). It contains links to this project, the downloads area, documentation, etc. so it's worth to visit it.
+The ViTables website can be found at [vitables.org](http://vitables.org). It contains links to this project, the downloads area, documentation, etc. so it's worth to visit it.
 
 If you have requests, comments or questions you can post a message to the [ViTables Users Group](http://tech.groups.yahoo.com/group/vitables-users/).
