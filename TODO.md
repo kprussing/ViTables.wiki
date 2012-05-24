@@ -1,7 +1,6 @@
 In an ideal world this page should contain a roadmap and milestones and similar things. That would be a good indication of the project health. But instead it contains just a TODO list with the goals that I'd like to achieve before the next release. There are good reasons for being this way:
 
 - I'm the one and only developer and maintainer of ViTables although from time to time some people contribute code or patches
-- I've a full-time job 
 - I've to raise a baby 
 - I've not very good health
 
