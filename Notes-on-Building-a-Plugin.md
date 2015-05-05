@@ -56,3 +56,9 @@ And I found it!  In `vitables.vtgui.VTGui.setup_logger_window`, the `vitables` l
 
 Miscellaneous
 -------------
+
++   To add a window to the workspace, you need to access `vitables.utils.getGui().workspace`.  Then, create the widget (`widget = QtGui.QLabel("test")`) and use the `addSubWindow` to get the [`QMdiSubWindow`](http://doc.qt.io/qt-4.8/qmdisubwindow.html).  This is because the workspace is a [`QMdiArea`](http://doc.qt.io/qt-4.8/qmdiarea.html#details).
+
++   Once you have added a window to the workspace, you must add some details to prevent a silly attribution error.  When the app closes, it checks all of the children windows in the workspace for field `dbt_leaf` which has an attribute `filename`.  If the file name is open, the application sends the signal to close to the sub window.  A work around is to define a named tuple that will hold the correct field.  And that is not quite working.  
+
++   The `dbt_leaf` needs to be placed on the WMidSubWindow, but I can't seem to get it to persist.  When I try to define the image viewer widget and use `pyqtgraph.ImageView` as a sub widget, it overfills the sub window.
