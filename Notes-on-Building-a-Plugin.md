@@ -1,7 +1,7 @@
 Introduction
 ============
 
-This is beginning as a string of notes that I noticed wile building a plugin.  I began work on building a plug in to view a dataset as an image instead of a table.
+This document provides a few notes on building a plugin for [ViTables](http://vitables.org).  My goal was to add a widget to the workspace that would allow one to visualize an array as an image.  The plugin was to take a (M,N) array and display an (M,N) image. 
 
 Setup
 -----
@@ -29,9 +29,7 @@ Note that this also indicates that the development branch of ViTables needs to b
 The Class
 ---------
 
-The class defined in the plugin _must_ have the attribute `UID`.  I suspect this is associated with needing to inherit from a Qt base class.
-
-Actually, it turns out that `vitables.plugins` assumes that the class has the fields `UID` which appears to be a unique id (`'vitables.plugins.import_csv'`), `NAME` which is often the `plugin_name`, and a `COMMENT`.  I'm not quite sure why these don't go to the default.  The Qt idea was a red herring.
+`vitables.plugins` assumes that the class has the fields `UID` which appears to be a unique id (eg. `'vitables.plugins.import_csv'`), `NAME` which is often the `plugin_name`, and a `COMMENT`.  I'm not quite sure why these don't go to the default.
 
 
 The About Page
@@ -42,23 +40,68 @@ The quickest hack to get the information page on the preferences dialog is to ju
 Logging
 -------
 
-For some reason, using the logging module is not reliable.  It works in the constructor; however, later calls (like attaching an action) do not trigger a call to the proper module.  This is something to keep in mind.  Print statements might be a better route.
+The direct way to write to the logging display is to call
 
-I'm starting to understand.  In the `vitables.start` module, there is a method `_setup_logger` that gets the root logger and sets the verbosity level for the logger.  It then adds a temporary stream handler to the logger; however, the logging level is never set for the handler.  At the end of the `gui` method, the stream handler is removed from the root logger before passing control to the app.
+```python
+vitables.utils.getGui().logger.write('the message')
+```
 
-One way to send messages to the logger is to simply call
+However, this does not provide the information about where the message came from.
 
-    vitables.utils.getGui().logger.write('the message')
+When the script is launched, the `root` logger is setup with a file stream and the standard error is removed as a stream handler. In `vitables.vtgui.VTGui.setup_logger_window`, the `vitables` logger is grabbed and the logging window is set as the stream handler.  The root logger is not handled.  A work around is to add the GUI's logging window as a stream to handle my logging calls.  Getting the logging to the file should Just Work™ because the file handler is added to the root logger.  Getting the logging to the console might be trickier; however, I don't really care enough right now to figure it out.  Add to that the fact that most users will simply double click which means no console any way.
 
-but that does not preserve the logging message format.
+Making the Sub Window
+---------------------
 
-And I found it!  In `vitables.vtgui.VTGui.setup_logger_window`, the `vitables` logger is grabbed and the logging window is set as the stream handler.  The root logger is not handled.  A work around is to add the GUI's logging window as a stream to handle my logging calls.  Getting the logging to the file should Just Work™ because the file handler is added to the root logger.  Getting the logging to the console might be trickier; however, I don't really care enough right now to figure it out.  Add to that the fact that most users will simply double click which means no console any way.
+So, to add a `QMdiSubWindow` we get to have a fun run around.  We can simply use to following snippet
 
-Miscellaneous
--------------
+```python
+workspace = vitables.utils.getGui().workspace
+widget = AddWidget()
+window = workspace.addSubWindow(widget)
+```
 
-+   To add a window to the workspace, you need to access `vitables.utils.getGui().workspace`.  Then, create the widget (`widget = QtGui.QLabel("test")`) and use the `addSubWindow` to get the [`QMdiSubWindow`](http://doc.qt.io/qt-4.8/qmdisubwindow.html).  This is because the workspace is a [`QMdiArea`](http://doc.qt.io/qt-4.8/qmdiarea.html#details).
+where `AddWidget()` creates whatever widget you want.  The problem with this approach is that `vitables` expects the `QMdiSubWindow` object to have the attribute `dbt_leaf` and getting that attached to the window and persist is a pain.  
 
-+   Once you have added a window to the workspace, you must add some details to prevent a silly attribution error.  When the app closes, it checks all of the children windows in the workspace for field `dbt_leaf` which has an attribute `filename`.  If the file name is open, the application sends the signal to close to the sub window.  A work around is to define a named tuple that will hold the correct field.  And that is not quite working.  
+An alternative is to extend the `QMdiSubWindow` and add it to the workspace
+```python
+class MyWindow(QMdiSubWindow):
+    def __init__(self, parent, leaf):
+        super(MyWindow, self).__init__(parent)
+        widget = AddWidget()
+        self.setWidget(widget)
 
-+   The `dbt_leaf` needs to be placed on the WMidSubWindow, but I can't seem to get it to persist.  When I try to define the image viewer widget and use `pyqtgraph.ImageView` as a sub widget, it overfills the sub window.
+        # These fields are required by ``vitables``
+        self.pindex = None
+        self.dbt_leaf = leaf
+
+        # Cleanly close the window.
+        self.setAttribute(QtCore.Qt.WA_DeleteOnClose)
+
+class MyPlugin:
+    def __init__(self, parent=None):
+        super(MyPlugin, self).__init__(parent)
+
+        # Get the GUI and create an action
+        gui = vitables.utils.getGui()
+        action = QtGui.QAction("Do Stuff", gui)
+        action.triggered.connect(self.doit)
+
+        # Add it to the context menu in the tree
+        vitables.utils.addToLeafContextMenu(action)
+
+        # This properly cleans up when the window is closed.
+        self.setAttribute(QtCore.Qt.WA_DeleteOnClose)
+
+    def doit(self):
+        gui = vitables.utils.getGui()
+        dbt = gui.dbs_tree_model # Grab a reference to the tree
+        workspace = gui.workspace
+
+        for index in vitables.utils.getSelectedIndexes():
+            leaf = dbt.nodeFromIndex(index) # Convert to the tree leaf
+            window = MyPlugin(parent=workspace, leaf=leaf)
+```
+
+This get's the basics working.  Setting `pindex` to `None` is modeled after `vitables.vtwidgets.zoom_cell`.
+The leaf _must_ be a leaf in the tree on the left.  To get this, we need to grab the index and query the tree to get the correct leaf.  This leaf has an attribute `node` that is the desired HDF5 array.  This needs to be stored with the window.
