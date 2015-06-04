@@ -35,7 +35,7 @@ The Class
 The About Page
 --------------
 
-The quickest hack to get the information page on the preferences dialog is to just import `vitables.plugins.aboutpage.AboutPage` and mimc the about information from the `helpAbout` method in the `ImportCSV` class.  In the docstring, there is a little more information about what is going on.
+The quickest hack to get the information page on the preferences dialog is to just import `vitables.plugins.aboutpage.AboutPage` and mimic the about information from the `helpAbout` method in the `ImportCSV` class.  In the docstring, there is a little more information about what is going on.
 
 Logging
 -------
