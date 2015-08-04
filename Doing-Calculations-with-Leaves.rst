@@ -65,7 +65,7 @@ accidental data corruption, the results table *must not exist*.
 Saved expressions
 -----------------
 
-If you have an exceptionally useful or complex expression, you can seve
+If you have an exceptionally useful or complex expression, you can save
 it between sessions of ViTables.  This is done by simply clicking the
 save button and assigning a name to the expression.  The expressions are
 stored in `system specific locations and formats`_.  To find these,
